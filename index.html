@@ -236,6 +236,12 @@ details.rec > summary { font-weight: 500; }
 :root[data-theme="dark"] .notecard p, :root:not([data-theme="light"]) .notecard p { color: #F3E9C6; }
 :root[data-theme="dark"] .notecard .eyebrow, :root:not([data-theme="light"]) .notecard .eyebrow { color: #E2C56A; }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .notecard { background: #FFFBEA; border-color: #F0DE9C; } :root:not([data-theme="dark"]) .notecard p { color: #2A2410; } :root:not([data-theme="dark"]) .notecard .eyebrow { color: #8A6D1D; } }
+.finalpanel { border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); background: linear-gradient(135deg, var(--accent-soft), var(--card) 60%); }
+.msg.coach { align-self: stretch; max-width: 100%; background: var(--warn-soft); border: 1px dashed color-mix(in srgb, var(--warn) 50%, transparent); color: var(--ink); font-size: 13.5px; box-shadow: none; }
+.msg.coach .who { color: var(--warn); }
+.msg.coach .scoretable { font-size: 13px; }
+.msg.prof { background: var(--accent-soft); border-color: var(--accent); }
+.msg.prof .who { color: var(--accent); }
 .bands { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .band { font-size: 11.5px; font-weight: 600; text-align: center; border-radius: 10px; padding: 6px 4px; background: var(--card-2); color: var(--ink-3); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 1px; line-height: 1.2; }
 .band small { font-family: var(--f-mono); font-size: 10.5px; font-weight: 500; }
@@ -311,7 +317,7 @@ input:focus { border-color: var(--accent); box-shadow: var(--glow); outline: non
 <body>
 <div class="wrap">
   <header class="top">
-    <span class="eyebrow">College English 1 · Speaking Lab Midterm · v9</span>
+    <span class="eyebrow">College English 1 · Speaking Lab · v10</span>
     <h1>Speaking Lab Voice Simulator</h1>
     <p class="muted">주제 카드를 뽑고 1분 준비한 뒤, 영어로 말하면 AI 파트너 Alex가 듣고 소리로 답해요. 4분이 끝나면 실제 루브릭 4개 항목으로 채점하고 피드백을 드려요.</p>
   </header>
@@ -347,9 +353,20 @@ input:focus { border-color: var(--accent); box-shadow: var(--glow); outline: non
 
   <!-- STEP 1: pick -->
   <section id="s-pick" class="wrap" style="gap:20px" hidden>
+    <div class="panel finalpanel">
+      <div class="row"><h2>기말 그룹 토론 연습</h2><span class="spacer"></span><span class="pill b3">4명 · 15~25분</span></div>
+      <p class="muted small">한겨레 칼럼 「두 대학생의 죽음」(손정민·이선호). 팀원 동호·해주·준과 토론하고, 교수님이 가끔 질문해요. 내 턴마다 한국어 피드백이 붙고 5턴마다 표현 표와 대략 점수가 나와요. 메모 한 장은 OK, 대본은 금지.</p>
+      <div class="settings">
+        <div class="field"><label for="optFinalTime">토론 시간</label>
+          <select id="optFinalTime"><option value="900">15분</option><option value="1200" selected>20분</option><option value="1500">25분</option><option value="0">제한 없음</option></select></div>
+        <div class="field"><label for="optProf">교수님 질문</label>
+          <select id="optProf"><option value="sometimes" selected>가끔 (외운 것처럼 들리면)</option><option value="often">자주</option><option value="never">없음</option></select></div>
+      </div>
+      <div class="row"><button class="btn primary" id="finalBtn" type="button">기말 토론 시작</button></div>
+    </div>
     <div class="panel">
       <div class="row">
-        <h2>주제 카드 고르기</h2>
+        <h2>중간고사 주제 카드</h2>
         <span class="spacer"></span>
         <button class="btn primary" id="randomBtn" type="button">랜덤 카드 뽑기</button>
       </div>
@@ -507,7 +524,7 @@ input:focus { border-color: var(--accent); box-shadow: var(--glow); outline: non
       <div class="hints" id="hints"></div>
     </details>
     <details class="ref">
-      <summary>필수 기능 표현 10종 미리보기</summary>
+      <summary id="refPrepSum">필수 기능 표현 10종 미리보기</summary>
       <div class="refbody" id="refPrep"></div>
     </details>
   </section>
@@ -516,7 +533,7 @@ input:focus { border-color: var(--accent); box-shadow: var(--glow); outline: non
   <section id="s-disc" class="wrap" style="gap:16px" hidden>
     <div class="examcard">
       <div>
-        <div class="eyebrow">Topic <span id="discNum"></span> · 토론 중 · 파트너 Alex</div>
+        <div class="eyebrow">Topic <span id="discNum"></span> · 토론 중<span id="discPartner"> · 파트너 Alex</span></div>
         <div class="q" id="discQ"></div>
       </div>
       <div>
@@ -607,6 +624,55 @@ const TOPICS = [
 ];
 
 // Functional phrase categories from chapters 4-5 (labels follow the student instructions)
+const FINAL_TOPIC = { final: true,
+  q: "Why did the deaths of two college students, Son Jung-min and Lee Seon-ho, get such different news attention, and what should the news focus on?",
+  qk: "두 대학생(손정민·이선호)의 죽음은 왜 이렇게 다른 관심을 받았고, 뉴스는 무엇에 집중해야 할까?",
+  facts: [
+    "Son Jung-min: medical student, found dead in the Han River (2021); huge coverage.",
+    "Lee Seon-ho: 23, part-time worker, crushed by a container at Pyeongtaek port; reported about 15 days late.",
+    "About 770 vs 70 news stories in ten days (BigKinds, a news database).",
+    "882 industrial deaths in a year, about 2.4 a day (from the column).",
+    "2019: a young hospital doctor died after roughly 110-hour weeks, with little coverage.",
+    "Source: Hankyoreh column “Deaths of two college students” (Lee Jae-hoon, 2021).",
+  ],
+  angles: ["Newsworthiness vs. importance: what makes a story 'news'?", "Mystery and relatability (a medical student, a father's posts) vs. a routine industrial death", "Class and visibility: whose death counts?", "What the news should do: investigate causes (safety, long hours) rather than chase clicks", "Social media and the audience's role in what gets covered"] };
+const FINAL_CATS = [
+  { key: "respond", ko: "상대 말 받기", en: "Responding to others", ex: ["I like what (name) said about ___.", "(Name)'s idea made me think of ___.", "Last time, you had a good point about ___.", "To return to the point (name) made earlier, ___."],
+    re: /\b(i like what \w+ (said|mentioned)|(\w+'?s?) (idea|point|comment) made me think|you had a good point|to return to the point|going back to what \w+ said|as \w+ (said|mentioned))/i },
+  { key: "add", ko: "동의하고 덧붙이기", en: "Agree and add", ex: ["That's true. And I also think ___.", "Let me just add that ___."],
+    re: /\b(that'?s true\.? and i also|and i also think|let me (just )?add|i'?d (like to )?add|to add to that|i agree,? and)/i },
+  { key: "soft", ko: "부드럽게 반대", en: "Soft disagreement", ex: ["You have a point about ___. At the same time, I also think ___.", "I see your point, but I still believe ___."],
+    re: /\b(you have a point|at the same time,? i|i see your point,? but|i still believe|i see what you mean,? but|that may be true,? but)/i },
+  { key: "point", ko: "핵심 말하기", en: "Making the point", ex: ["For me, the important thing is ___.", "What I'm trying to say is ___."],
+    re: /\b(for me,? the (most )?important thing|what i'?m trying to say|my (main )?point is|the (key|main) (thing|point) is)/i },
+  { key: "support", ko: "근거 대기", en: "Support", ex: ["Let me give you an example.", "I'm basing this on ___.", "Here's why I think ___."],
+    re: /\b(let me give you an example|for example|for instance|i'?m basing this on|here'?s why|according to|the column (says|said)|about 770|882|2\.4 a day|110[- ]hour)/i },
+  { key: "distinction", ko: "구분 짓기", en: "Distinction", ex: ["I'd like to make a distinction between X and Y.", "What constitutes ___?", "What is your standard for ___?"],
+    re: /\b(make a distinction|distinction between|distinguish|what constitutes|what is your standard|what'?s your standard|there'?s a difference between|two different things)/i },
+  { key: "bounce", ko: "되묻기", en: "Bounce back", ex: ["That's what I think. How about you?", "But what do you think?", "I'm curious about your take on ___."],
+    re: /\b(how about you|what do you think|what about you|i'?m curious about your (take|view|opinion)|what'?s your (take|view|opinion)|do you agree|\w+,? what do you)/i },
+  { key: "hypo", ko: "가정하기", en: "Hypothetical", ex: ["Let's imagine that ___."],
+    re: /\b(let'?s imagine|imagine (that|if)|suppose (that|if)|what if|hypothetically)/i },
+];
+const HABITS = [
+  { key: "maybe", test: (t) => (t.match(/\bmaybe\b/gi) || []).length > 1, ko: "'maybe' 한 턴에 2번 이상", fix: "한 번만 쓰거나 'I think' / 'probably'로 바꾸기" },
+  { key: "thatsmypoint", test: (t) => /that'?s my point\.?\s*$/i.test(t.trim()), ko: "'That's my point'로 끝내고 질문 없음", fix: "'That's what I think. How about you?'로 끝내기" },
+  { key: "trustworthy", test: (t) => /\btrustworthy\b/i.test(t), ko: "'trustworthy' (뉴스 가치는 newsworthy)", fix: "newsworthy" },
+  { key: "agreeabout", test: (t) => /\bagree about\b/i.test(t), ko: "'agree about' → 'agree with'", fix: "I agree with (name) / I agree with the point about ___" },
+  { key: "howdoyouthink", test: (t) => /\bhow do you think\b/i.test(t), ko: "'how do you think' → 'what do you think'", fix: "What do you think?" },
+];
+const TEAM = { Dongho: { pitch: 0.85, rate: 1 }, Haeju: { pitch: 1.2, rate: 1.02 }, Jun: { pitch: 1.0, rate: 0.98 }, Professor: { pitch: 0.75, rate: 0.92 } };
+function isFinal() { return !!state?.exam && state.exam === "final"; }
+function curTopic() { return isFinal() ? FINAL_TOPIC : curTopic(); }
+function topicByIndex(i) { return i === 100 ? FINAL_TOPIC : TOPICS[i]; }
+function cats() { return isFinal() ? FINAL_CATS : CATS; }
+function sentCount(t) { return (t.match(/[^.!?]+[.!?]+/g) || [t]).length; }
+function habitsIn(t) { return HABITS.filter((h) => h.test(t)); }
+function phraseLog() { // which target phrases Hyunjun has used so far, with counts and the turn index
+  const log = {};
+  state.turns.filter((t) => t.role === "user").forEach((t, i) => { for (const c of FINAL_CATS) { const m = t.content.match(c.re); if (m) { (log[c.key] ||= { n: 0, turns: [], quotes: [] }); log[c.key].n++; log[c.key].turns.push(i + 1); log[c.key].quotes.push(m[0]); } } });
+  return log;
+}
 function topicText(t) { return state?.lang === "ko" ? t.qk : t.q; }
 function isKo() { return state?.lang === "ko"; }
 const CATS = [
@@ -792,9 +858,9 @@ function renderTopics() {
   }
 }
 function refHTML() {
-  return CATS.map((c) => `<div class="refcat"><h4>${esc(c.en)} <span>· ${c.ko} (${c.page})</span></h4><ul>${c.ex.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></div>`).join("");
+  return cats().map((c) => `<div class="refcat"><h4>${esc(c.en)} <span>· ${c.ko}${c.page ? " (" + c.page + ")" : ""}</span></h4><ul>${c.ex.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></div>`).join("");
 }
-for (const k of ["optTime", "optStarter", "optStyle", "optRate", "optModel", "optMode", "optEnd", "optFix", "optEngine", "optGrader", "optLang"]) {
+for (const k of ["optTime", "optStarter", "optStyle", "optRate", "optModel", "optMode", "optEnd", "optFix", "optEngine", "optGrader", "optLang", "optFinalTime", "optProf"]) {
   const v = store.get("sl_" + k, null);
   if (v !== null) $(k).value = v;
   $(k).addEventListener("change", () => store.set("sl_" + k, $(k).value));
@@ -835,27 +901,28 @@ function renderRecords() {
     return;
   }
   const chrono = hist.slice().reverse();
-  const totals = chrono.map((h) => h.total);
+  const totals = chrono.map((h) => h.max ? Math.round(h.total / h.max * 40) : h.total);
   const avg = Math.round(totals.reduce((a, b) => a + b, 0) / totals.length * 10) / 10;
   const best = Math.max(...totals);
-  const withScores = hist.filter((h) => h.scores);
+  const withScores = hist.filter((h) => h.scores && h.exam !== "final");
   const critAvg = CRIT.map((c) => {
     const vs = withScores.map((h) => h.scores[c.key]).filter((v) => typeof v === "number");
     return { c, v: vs.length ? Math.round(vs.reduce((a, b) => a + b, 0) / vs.length * 10) / 10 : null };
   });
-  const withUsed = hist.filter((h) => Array.isArray(h.used));
+  const withUsed = hist.filter((h) => Array.isArray(h.used) && h.exam !== "final");
   const missCount = CATS.map((c) => ({ c, n: withUsed.filter((h) => !h.used.includes(c.key)).length })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
   const items = hist.map((h, i) => {
-    const bi = bandIndex(h.total / 4);
+    const isF = h.exam === "final";
+    const bi = isF ? (h.total >= 90 ? 0 : h.total >= 70 ? 1 : h.total >= 50 ? 2 : 3) : bandIndex(h.total / 4);
     return `<details class="ref rec">
-      <summary><span><b>${h.total}/40</b> <span class="pill ${BANDS[bi][2]}">${BANDS[bi][0].replace(" Expectations", "")}</span> <span class="muted small">Topic ${h.topic + 1} · ${esc(h.date || "")}</span></span></summary>
+      <summary><span><b>${h.total}/${h.max || 40}</b> <span class="pill ${BANDS[bi][2]}">${BANDS[bi][0].replace(" Expectations", "")}</span> <span class="muted small">${isF ? "기말 토론" : "Topic " + (h.topic + 1)} · ${esc(h.date || "")}</span></span></summary>
       <div class="recbody">
-        <p class="small muted">${esc(TOPICS[h.topic]?.q || "")}</p>
-        ${h.scores ? `<div class="recscores">${CRIT.map((c) => `<span><span class="k">${c.ko}</span><b>${h.scores[c.key] ?? "–"}</b></span>`).join("")}</div>` : ""}
+        <p class="small muted">${esc(topicByIndex(h.topic)?.q || "")}</p>
+        ${h.scores ? `<div class="recscores">${(isF ? [["structure", "Structure"], ["content", "Content"], ["dialogue", "Dialogue"]] : CRIT.map((c) => [c.key, c.ko])).map(([k, n]) => `<span><span class="k">${n}</span><b>${h.scores[k] ?? "–"}</b></span>`).join("")}</div>` : ""}
         ${h.summary ? `<p class="fb">${esc(h.summary)}</p>` : ""}
-        ${h.words ? `<p class="muted small">단어 ${h.words}개 · ${fmt(h.time || 0)}${h.wpm ? ` · ${h.wpm} wpm` : ""}${h.used ? ` · 표현 ${h.used.length}/10` : ""}</p>` : ""}
+        ${h.words ? `<p class="muted small">단어 ${h.words}개 · ${fmt(h.time || 0)}${h.wpm ? ` · ${h.wpm} wpm` : ""}${h.used ? ` · 표현 ${h.used.length}/${h.exam === "final" ? 8 : 10}` : ""}</p>` : ""}
         ${h.tips?.length ? `<ul class="tips small">${h.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
-        <div class="row"><button class="btn ghost small" type="button" data-again="${h.topic}">이 주제 다시</button><span class="spacer"></span><button class="btn ghost small" type="button" data-del="${i}">삭제</button></div>
+        <div class="row"><button class="btn ghost small" type="button" data-again="${h.topic}">${isF ? "기말 토론 다시" : "이 주제 다시"}</button><span class="spacer"></span><button class="btn ghost small" type="button" data-del="${i}">삭제</button></div>
       </div>
     </details>`;
   }).join("");
@@ -910,23 +977,31 @@ $("noteToggle").addEventListener("click", () => { const c = $("noteCard"); c.cla
 // ---------- prep ----------
 let tick = null;
 function addNoteOnce(msg) { const el = $("srSupport"); if (el && !el.dataset.note) { el.dataset.note = "1"; el.innerHTML = `<span class="err">${esc(msg)}</span>`; } }
+$("finalBtn").addEventListener("click", () => startPrep(100));
 function startPrep(i) {
   clearInterval(tick);
-  const t = TOPICS[i];
+  const t = topicByIndex(i);
   state = { topic: i, turns: [], notes: "", duration: +$("optTime").value, starter: $("optStarter").value, style: $("optStyle").value,
-    rate: +$("optRate").value, model: $("optModel").value, auto: $("optMode").value === "auto", endMode: $("optEnd").value, fix: $("optFix").value === "on" && $("optLang").value !== "ko", lang: $("optLang").value, grader: $("optGrader").value, engine: $("optEngine").value === "openai" && oaKey() ? "openai" : "phone", startedAt: 0, elapsed: 0, ended: false, busy: false };
+    rate: +$("optRate").value, model: $("optModel").value, auto: $("optMode").value === "auto", endMode: $("optEnd").value, fix: $("optFix").value === "on" && $("optLang").value !== "ko", lang: i === 100 ? "en" : $("optLang").value, exam: i === 100 ? "final" : "midterm", prof: $("optProf").value, grader: $("optGrader").value, engine: $("optEngine").value === "openai" && oaKey() ? "openai" : "phone", startedAt: 0, elapsed: 0, ended: false, busy: false };
   if ($("optEngine").value === "openai" && !oaKey()) addNoteOnce("OpenAI 키가 없어서 폰 내장 인식을 써요. 설정에서 'API 키 바꾸기' → OpenAI 키를 넣으면 더 정확해져요.");
-  $("prepNum").textContent = i + 1; $("prepQ").textContent = topicText(t);
+  if (isFinal()) state.duration = +$("optFinalTime").value;
+  $("prepNum").textContent = isFinal() ? "기말" : i + 1; $("prepQ").textContent = topicText(t);
   $("notes").value = "";
+  if (!$("notes").dataset.ph) $("notes").dataset.ph = $("notes").placeholder;
+  $("notes").placeholder = isFinal() ? "My point:\n- \n\nFacts / example:\n- \n\nDistinction (X vs Y):\n- \n\nQuestions for teammates:\n- " : $("notes").dataset.ph;
+  $("refPrepSum").textContent = isFinal() ? "목표 표현 8그룹 미리보기" : "필수 기능 표현 10종 미리보기";
   $("hintBox").open = false;
-  $("hints").innerHTML = `<div><h4>Advantages</h4><ul>${t.pro.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></div><div><h4>Disadvantages</h4><ul>${t.con.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></div>`;
+  $("hints").innerHTML = t.final
+    ? `<div><h4>Useful facts</h4><ul>${t.facts.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></div><div><h4>Angles</h4><ul>${t.angles.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></div>`
+    : `<div><h4>Advantages</h4><ul>${t.pro.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></div><div><h4>Disadvantages</h4><ul>${t.con.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></div>`;
+  $("refPrep").innerHTML = refHTML();
   show("s-prep");
-  let left = 60;
+  let left = isFinal() ? 180 : 60;
   $("prepTimer").textContent = fmt(left); $("prepTimer").classList.remove("low"); $("prepBar").style.width = "100%";
   tick = setInterval(() => {
     left--;
     $("prepTimer").textContent = fmt(left);
-    $("prepBar").style.width = (left / 60 * 100) + "%";
+    $("prepBar").style.width = (left / (isFinal() ? 180 : 60) * 100) + "%";
     if (left <= 10) $("prepTimer").classList.add("low");
     if (left <= 0) startDiscussion();
   }, 1000);
@@ -939,7 +1014,8 @@ $("backBtn1").addEventListener("click", () => { clearInterval(tick); show("s-pic
 function startDiscussion() {
   clearInterval(tick);
   state.notes = $("notes").value;
-  $("discNum").textContent = state.topic + 1; $("discQ").textContent = topicText(TOPICS[state.topic]);
+  $("discPartner").hidden = isFinal(); $("discNum").textContent = isFinal() ? "기말 · 동호·해주·준 + 교수님" : state.topic + 1; $("discQ").textContent = topicText(curTopic());
+  $("refDisc").innerHTML = refHTML(); chipOpen = null; $("chipHint").hidden = true;
   $("notesView").textContent = state.notes.trim() || "(메모 없음)";
   $("noteCard").classList.remove("folded"); $("noteToggle").textContent = "접기";
   $("chat").innerHTML = ""; $("say").value = ""; $("interim").textContent = "";
@@ -949,7 +1025,8 @@ function startDiscussion() {
   state.startedAt = Date.now();
   updateTimer();
   tick = setInterval(updateTimer, 1000);
-  if (state.starter === "partner") { addSys("파트너 Alex가 먼저 시작합니다."); partnerTurn(); }
+  if (isFinal()) { addSys("기말 그룹 토론이에요. 동호가 먼저 열고, 내 턴마다 한국어 피드백이 아래에 붙어요. 교수님 질문엔 짧게 바로 답하세요."); partnerTurn(); }
+  else if (state.starter === "partner") { addSys("파트너 Alex가 먼저 시작합니다."); partnerTurn(); }
   else { addSys(isKo() ? "한국어 워밍업이에요. 토론 시작 표현으로 열어보세요! (예: 자, 그럼 시작해 볼까요?)" : "토론을 시작하세요. 시작 표현으로 열어보세요!"); if (state.auto) listen(); }
 }
 function updateTimer() {
@@ -969,12 +1046,19 @@ function updateTimer() {
     $("discBar").style.width = "100%";
   }
 }
-function addMsg(role, text) {
+function addMsg(role, text, speaker) {
   const d = document.createElement("div");
-  d.className = "msg " + (role === "user" ? "me" : "partner");
-  d.innerHTML = `<span class="who">${role === "user" ? "You" : "Alex"}</span>${role === "user" ? highlight(text) : esc(text)}`;
+  d.className = "msg " + (role === "user" ? "me" : "partner") + (speaker === "Professor" ? " prof" : "");
+  const who = role === "user" ? (isFinal() ? "Hyunjun" : "You") : (speaker || "Alex");
+  d.innerHTML = `<span class="who">${esc(who)}</span>${role === "user" ? highlight(text) : esc(text)}`;
   $("chat").appendChild(d);
   $("chat").scrollTop = $("chat").scrollHeight;
+  return d;
+}
+function addCoach(html) {
+  const d = document.createElement("div");
+  d.className = "msg coach"; d.innerHTML = `<span class="who">코치</span>${html}`;
+  $("chat").appendChild(d); $("chat").scrollTop = $("chat").scrollHeight;
   return d;
 }
 function addSys(text) {
@@ -987,7 +1071,7 @@ function catRe(c) { return isKo() ? c.kre : c.re; }
 function catEx(c) { return isKo() ? c.kex.concat(c.ex.slice(0, 2).map((e) => "🇺🇸 " + e)) : c.ex; }
 function highlight(text) {
   const ranges = [];
-  for (const c of CATS) for (const m of text.matchAll(new RegExp(catRe(c).source, "gi"))) if (m[0]) ranges.push([m.index, m.index + m[0].length]);
+  for (const c of cats()) for (const m of text.matchAll(new RegExp(catRe(c).source, "gi"))) if (m[0]) ranges.push([m.index, m.index + m[0].length]);
   ranges.sort((a, b) => a[0] - b[0]);
   let out = "", pos = 0;
   for (const [s, e] of ranges) {
@@ -1000,24 +1084,24 @@ function highlight(text) {
 }
 function usedCats() {
   const hits = {};
-  for (const t of state.turns) if (t.role === "user") for (const c of CATS) { const m = t.content.match(catRe(c)); if (m) (hits[c.key] ||= []).push(m[0]); }
+  for (const t of state.turns) if (t.role === "user") for (const c of cats()) { const m = t.content.match(catRe(c)); if (m) (hits[c.key] ||= []).push(m[0]); }
   return hits;
 }
 let chipOpen = null;
 function showChipHint(key) {
-  const c = CATS.find((x) => x.key === key);
+  const c = cats().find((x) => x.key === key);
   const box = $("chipHint");
   if (!c || chipOpen === key) { chipOpen = null; box.hidden = true; renderChips(); return; }
   chipOpen = key;
   box.hidden = false;
-  box.innerHTML = `<div class="row" style="justify-content:space-between"><b>${esc(c.en)}</b><span class="muted small">${esc(c.ko)} · 교재 ${esc(c.page || "")}</span></div><ul>${catEx(c).map((e) => `<li>${esc(e)}</li>`).join("")}</ul>`;
+  box.innerHTML = `<div class="row" style="justify-content:space-between"><b>${esc(c.en)}</b><span class="muted small">${esc(c.ko)}${c.page ? " · 교재 " + esc(c.page) : ""}</span></div><ul>${catEx(c).map((e) => `<li>${esc(e)}</li>`).join("")}</ul>`;
   renderChips();
 }
 document.addEventListener("click", (e) => { const b = e.target.closest("#liveChips .chip"); if (b) showChipHint(b.dataset.key); });
 function renderChips() {
   const hits = state ? usedCats() : {};
-  $("liveChips").innerHTML = CATS.map((c) => `<button type="button" class="chip ${hits[c.key] ? "hit" : ""} ${chipOpen === c.key ? "open" : ""}" data-key="${c.key}" title="${esc(c.en)}">${c.ko}</button>`).join("");
-  $("hitCount").textContent = `표현 ${Object.keys(hits).length} / ${CATS.length}`;
+  $("liveChips").innerHTML = cats().map((c) => `<button type="button" class="chip ${hits[c.key] ? "hit" : ""} ${chipOpen === c.key ? "open" : ""}" data-key="${c.key}" title="${esc(c.en)}">${c.ko}</button>`).join("");
+  $("hitCount").textContent = `표현 ${Object.keys(hits).length} / ${cats().length}`;
 }
 
 async function submitUser(text, m) {
@@ -1031,14 +1115,14 @@ async function submitUser(text, m) {
     const fixed = await fixTranscript(text);
     state.busy = false;
     if (state.ended) return;
-    if (fixed && fixed !== text) { turn.raw = text; turn.content = fixed; el.innerHTML = `<span class="who">You</span>${highlight(fixed)}`; }
+    if (fixed && fixed !== text) { turn.raw = text; turn.content = fixed; el.innerHTML = `<span class="who">${isFinal() ? "Hyunjun" : "You"}</span>${highlight(fixed)}`; }
   }
   renderChips();
   partnerTurn();
 }
 // Phone recognizers mishear Korean-accented English; fix only clear mis-hearings, never grammar, so the grader still sees the real speech.
 async function fixTranscript(text) {
-  const topic = TOPICS[state.topic].q;
+  const topic = curTopic().q;
   const prev = state.turns.filter((t) => t.role === "assistant").slice(-1)[0]?.content || "";
   try {
     const out = await callClaude({ model: "claude-haiku-5-5", maxTokens: 300, effort: "low",
@@ -1057,7 +1141,7 @@ $("say").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftK
 $("endBtn").addEventListener("click", () => finish("manual"));
 
 function partnerSystemKo() {
-  const t = TOPICS[state.topic];
+  const t = curTopic();
   const style = {
     balanced: "자연스럽게 동의와 반대를 섞되, 한 턴은 짧게(1~2문장, 30~60자) 하고 턴마다 반박할 만한 주장을 딱 하나만 하세요. 근거를 여러 개 쌓지 말고, '근데 제가 틀렸을 수도 있는데, 어떻게 생각하세요?', '반대 의견 있으세요?' 같이 틈을 주고 넘기세요.",
     gentle: "편하고 지지적인 파트너: 1~2문장(20~50자)으로 간단한 주장 하나만 하고 바로 질문으로 넘기세요. 학생이 말을 적게 하면 더 구체적이고 쉬운 질문('고등학교 때는 어땠어요?')을 하세요.",
@@ -1080,7 +1164,7 @@ function partnerSystemKo() {
 }
 function partnerSystem() {
   if (isKo()) return partnerSystemKo();
-  const t = TOPICS[state.topic];
+  const t = curTopic();
   const style = {
     balanced: "Mix agreeing and disagreeing naturally, but keep each turn SHORT (1-2 sentences, 15-30 words) and make exactly ONE clear, slightly debatable claim per turn so the student has something to push back on. Do not pile up several arguments or examples in one turn. Leave obvious openings: end with 'but maybe I'm wrong, what do you think?' or 'Would you disagree?' or 'Do you have a counterexample?'. When the student makes a point, respond to that point only.",
     gentle: "Be an easy, supportive partner: 1-2 short sentences (10-25 words). Make one simple claim at a time, then hand the floor back with a direct question. Never list multiple arguments. If the student struggles or says little, ask a simpler, more concrete question ('What about in your high school?').",
@@ -1103,8 +1187,83 @@ How to behave:
 }
 
 let turnCtl = null;
+function finalSystem() {
+  const t = FINAL_TOPIC;
+  const log = phraseLog();
+  const used = FINAL_CATS.map((c) => `${c.en}: ${log[c.key] ? `used ${log[c.key].n}x (turn ${log[c.key].turns.join(",")}; e.g. "${log[c.key].quotes[0]}")` : "not yet"}`).join("\n");
+  const profRule = { never: "The professor never speaks.", sometimes: "The professor speaks rarely: at most once every 4-5 of Hyunjun's turns, and mainly when Hyunjun's last turn sounded memorized or like a planned speech (long, no reference to teammates, generic). The professor asks ONE short, pointed surprise question about what Hyunjun just said, then stays silent.", often: "The professor speaks about once every 2-3 of Hyunjun's turns with ONE short, pointed surprise question about what Hyunjun just said." }[state.prof || "sometimes"];
+  return `You run a practice session for a College English FINAL group discussion exam (4 students, 15-25 min, professor mostly listens). The learner is Hyunjun (B1 speaking, good at distinctions and counterexamples). You play his three teammates and sometimes the professor.
+
+Topic: the Hankyoreh column "Deaths of two college students" (Lee Jae-hoon, 2021). Son Jung-min, a medical student, was found dead in the Han River and got huge coverage; Lee Seon-ho, 23, a part-time worker, was crushed at Pyeongtaek port and was reported about 15 days late. The column asks why the two deaths got such different attention and what the news should focus on. Facts: about 770 vs 70 stories in ten days (BigKinds); 882 industrial deaths in a year, 2.4 a day; in 2019 a young hospital doctor died after ~110-hour weeks with little coverage.
+
+TEAMMATES: Dongho, Haeju, Jun are first-year students: simple English, short turns (1-2 sentences, under 30 words), each with a slightly different angle (Dongho: media/business side; Haeju: emotional/social-media side; Jun: workers' safety and class). They respond to what Hyunjun said, sometimes disagree softly, sometimes ask him for an idea. They use the course's target phrases naturally now and then. Exactly ONE speaker per turn, then wait for Hyunjun. Rotate speakers; do not let the same teammate speak twice in a row unless Hyunjun asked them by name. ${profRule}
+
+TARGET PHRASES Hyunjun should use (professor's wording):
+- Respond: "I like what (name) said about ___." / "(Name)'s idea made me think of ___." / "Last time, you had a good point about ___." / "To return to the point (name) made earlier, ___."
+- Agree and add: "That's true. And I also think ___." / "Let me just add that ___."
+- Soft disagreement: "You have a point about ___. At the same time, I also think ___." / "I see your point, but I still believe ___."
+- Point: "For me, the important thing is ___." / "What I'm trying to say is ___."
+- Support: "Let me give you an example." / "I'm basing this on ___." / "Here's why I think ___."
+- Distinction: "I'd like to make a distinction between X and Y." / "What constitutes ___?" / "What is your standard for ___?"
+- Bounce back: "That's what I think. How about you?" / "But what do you think?" / "I'm curious about your take on ___."
+- Hypothetical: "Let's imagine that ___."
+
+Hyunjun's phrase use so far (detected automatically; trust it):
+${used}
+
+RUBRIC (for your coaching): Structure 34% (responding phrases, variety; begins and ends with the point; one concrete support). Content 33% (quantity, quality, critical thinking: distinctions, qualifiers). Dialogue 33% (listening and responding, asks others, clarifications/connections, naturalness). Penalties: talks too much, repeats, planned speech, sounds memorized, cannot answer the professor.
+
+After EACH of Hyunjun's turns write "feedback_ko": Korean, MAXIMUM 4 short lines, in this order: (1) which target phrase he used and whether he already used it before (say "처음" or "n번째"); (2) did the turn begin with the point, have one concrete support, and end with a question (✓/✗ each); (3) length verdict (the measured length is given with his turn; over ~40 s or 5 sentences is too long); (4) ONE fix only, with a corrected version of his sentence in English. Watch his habits (the detected ones are listed with his turn): "maybe" more than once per turn; ending with "That's my point" with no question; "trustworthy" for "newsworthy"; "agree about" for "agree with"; "how do you think" for "what do you think". Keep English quotes in English.
+
+OUTPUT: reply with ONLY a JSON object, no markdown fences:
+{"feedback_ko": "...", "speaker": "Dongho|Haeju|Jun|Professor", "text": "what that speaker says, plain spoken English"${state.turns.filter((x) => x.role === "user").length % 5 === 0 && state.turns.some((x) => x.role === "user") ? `, "interim": {"structure": 0-10, "content": 0-10, "dialogue": 0-10, "note_ko": "one line on the biggest thing to change for the next 5 turns"}` : ""}}
+If Hyunjun has not spoken yet (opening), set feedback_ko to "" and let Dongho open the discussion in 2 sentences, ending with a question to Hyunjun. The speaker's text must never contain feedback, scores or Korean.`;
+}
+function finalTurnNote(turn) {
+  const dur = turn.m?.dur ? `${turn.m.dur}s` : "typed";
+  const hs = habitsIn(turn.content).map((h) => h.ko);
+  return `[measured: ${dur}, ${sentCount(turn.content)} sentence(s), ${(turn.content.match(/[A-Za-z']+/g) || []).length} words${hs.length ? "; habits detected: " + hs.join(" / ") : ""}]`;
+}
+function renderInterim(itm) {
+  const log = phraseLog();
+  const rows = FINAL_CATS.map((c) => `<tr><td>${esc(c.ko)}<br><span class="muted small">${esc(c.en)}</span></td><td class="pts">${log[c.key] ? `✓ ${log[c.key].n}회` : `<span class="err">✗</span>`}</td></tr>`).join("");
+  const sc = itm ? `<table class="scoretable" style="margin-top:8px"><thead><tr><th>Rubric</th><th>Rough</th></tr></thead><tbody>
+    <tr><td>Structure (34%)</td><td class="pts">${itm.structure ?? "–"}/10</td></tr><tr><td>Content (33%)</td><td class="pts">${itm.content ?? "–"}/10</td></tr><tr><td>Dialogue (33%)</td><td class="pts">${itm.dialogue ?? "–"}/10</td></tr></tbody></table>${itm.note_ko ? `<p class="fb" style="margin-top:6px">${esc(itm.note_ko)}</p>` : ""}` : "";
+  addCoach(`<b>${state.turns.filter((x) => x.role === "user").length}턴 중간 점검</b><table class="scoretable" style="margin-top:6px"><thead><tr><th>목표 표현</th><th>사용</th></tr></thead><tbody>${rows}</tbody></table>${sc}`);
+}
+async function finalTurn() {
+  state.busy = true;
+  setMic("thinking");
+  const bubble = addMsg("partner", "", "…");
+  bubble.innerHTML = `<span class="who">팀원</span><span class="thinking"><i></i><i></i><i></i></span>`;
+  const messages = [];
+  const userTurns = state.turns.filter((x) => x.role === "user");
+  if (!state.turns.length) messages.push({ role: "user", content: "(The discussion begins now. Dongho opens.)" });
+  for (const t of state.turns.slice(-24)) {
+    if (t.role === "user") messages.push({ role: "user", content: `Hyunjun: ${t.content}\n${finalTurnNote(t)}` });
+    else messages.push({ role: "assistant", content: JSON.stringify({ feedback_ko: t.fb || "", speaker: t.speaker || "Dongho", text: t.content }) });
+  }
+  if (messages[messages.length - 1].role !== "user") messages.push({ role: "user", content: "(continue)" });
+  turnCtl = new AbortController();
+  let r = null, raw = "";
+  try {
+    raw = await callClaude({ model: state.model, system: finalSystem(), messages, maxTokens: 900, effort: "low", signal: turnCtl.signal });
+    r = parseJSON(raw);
+  } catch (e) { const msg = apiErrorKo(e); if (msg) addSys(msg); }
+  if (state.ended) return;
+  if (!r || !r.text) { if (raw && !r) r = { speaker: "Dongho", text: raw.replace(/^\s*\w+:\s*/, "") }; else { bubble.remove(); state.busy = false; setMic("idle"); if (state.auto) listen(); return; } }
+  const speaker = TEAM[r.speaker] ? r.speaker : "Dongho";
+  bubble.remove();
+  if (r.feedback_ko && userTurns.length) { const last = userTurns[userTurns.length - 1]; last.fb = r.feedback_ko; addCoach(esc(r.feedback_ko).replace(/\n/g, "<br>")); }
+  if (r.interim && userTurns.length && userTurns.length % 5 === 0) renderInterim(r.interim);
+  addMsg("partner", r.text, speaker);
+  state.turns.push({ role: "assistant", content: r.text, speaker, t: state.elapsed });
+  state.busy = false;
+  speak(r.text, () => { if (!state.ended && state.auto) listen(); else setMic("idle"); }, TEAM[speaker]);
+}
 async function partnerTurn() {
   if (state.ended) return;
+  if (isFinal()) return finalTurn();
   state.busy = true;
   setMic("thinking");
   const bubble = addMsg("partner", "");
@@ -1143,13 +1302,13 @@ function warmVoice() {
   if (voiceReady || !("speechSynthesis" in window)) return;
   try { speechSynthesis.getVoices(); const u = new SpeechSynthesisUtterance(""); speechSynthesis.speak(u); voiceReady = true; } catch {}
 }
-function speak(text, done) {
+function speak(text, done, voiceOpt) {
   if (!("speechSynthesis" in window)) { done?.(); return; }
   try {
     stopListening();
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = isKo() ? "ko-KR" : "en-US"; u.rate = state?.rate || 1; u.pitch = 1;
+    u.lang = isKo() ? "ko-KR" : "en-US"; u.rate = (state?.rate || 1) * (voiceOpt?.rate || 1); u.pitch = voiceOpt?.pitch || 1;
     const v = pickVoice(); if (v) u.voice = v;
     let finished = false;
     const fin = () => { if (finished) return; finished = true; done?.(); };
@@ -1216,7 +1375,7 @@ async function transcribeOpenAI(blob) {
   fd.append("file", blob, "turn." + ext);
   fd.append("model", "gpt-4o-mini-transcribe");
   fd.append("language", isKo() ? "ko" : "en");
-  fd.append("prompt", isKo() ? `대학생이 한국어로 토론 중: ${TOPICS[state.topic].qk}` : `Korean university student speaking English in a discussion about: ${TOPICS[state.topic].q}`);
+  fd.append("prompt", isKo() ? `대학생이 한국어로 토론 중: ${curTopic().qk}` : `Korean university student speaking English in a discussion about: ${curTopic().q}`);
   const res = await fetch("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { Authorization: "Bearer " + oaKey() }, body: fd });
   if (!res.ok) { let m = `HTTP ${res.status}`; try { const j = await res.json(); m = j?.error?.message || m; } catch {} throw new Error(m); }
   const j = await res.json();
@@ -1371,14 +1530,14 @@ function finish(reason) {
   const leftover = $("say").value.trim();
   if (leftover) state.turns.push({ role: "user", content: leftover, t: state.elapsed });
   state.reason = reason;
-  store.set("sl_pending", { lang: state.lang, topic: state.topic, turns: state.turns, notes: state.notes, duration: state.duration, reason, elapsed: state.elapsed, grader: state.grader, model: state.model, savedAt: Date.now() });
+  store.set("sl_pending", { exam: state.exam, prof: state.prof, lang: state.lang, topic: state.topic, turns: state.turns, notes: state.notes, duration: state.duration, reason, elapsed: state.elapsed, grader: state.grader, model: state.model, savedAt: Date.now() });
   showResults();
 }
 function resumePending() {
   const pnd = store.get("sl_pending", null);
   if (!pnd || !pnd.turns?.length || !apiKey()) return false;
   if (Date.now() - (pnd.savedAt || 0) > 36e5 * 12) { store.set("sl_pending", null); return false; } // older than 12 h: drop
-  state = { lang: pnd.lang || "en", topic: pnd.topic, turns: pnd.turns, notes: pnd.notes || "", duration: pnd.duration, reason: pnd.reason, elapsed: pnd.elapsed || 0, grader: pnd.grader || "fast", model: pnd.model, ended: true, busy: false, startedAt: 0 };
+  state = { exam: pnd.exam || "midterm", prof: pnd.prof, lang: pnd.lang || "en", topic: pnd.topic, turns: pnd.turns, notes: pnd.notes || "", duration: pnd.duration, reason: pnd.reason, elapsed: pnd.elapsed || 0, grader: pnd.grader || "fast", model: pnd.model, ended: true, busy: false, startedAt: 0 };
   showResults();
   return true;
 }
@@ -1407,14 +1566,14 @@ function localStats() {
   return { turns: mine.length, words, avg: mine.length ? Math.round(words / mine.length) : 0, questions: qs, share: allWords ? Math.round(words / allWords * 100) : 0, time: state.elapsed, voice };
 }
 function transcriptText() {
-  return state.turns.map((t) => `[${fmt(t.t || 0)}] ${t.role === "user" ? "STUDENT" : "PARTNER (Alex)"}: ${t.content}${t.raw && t.raw !== t.content ? `\n    (raw ASR before correction: ${t.raw})` : ""}`).join("\n");
+  return state.turns.map((t) => `[${fmt(t.t || 0)}] ${t.role === "user" ? (isFinal() ? "HYUNJUN" : "STUDENT") : (t.speaker ? t.speaker.toUpperCase() : "PARTNER (Alex)")}: ${t.content}${t.raw && t.raw !== t.content ? `\n    (raw ASR before correction: ${t.raw})` : ""}`).join("\n");
 }
 function band(s) { return s >= 9 ? ["Exceeds", "b4"] : s >= 7 ? ["Meets", "b3"] : s >= 5 ? ["Below", "b2"] : ["Poor", "b1"]; }
 
 async function showResults() {
   show("s-result");
-  $("resNum").textContent = state.topic + 1; $("resQ").textContent = topicText(TOPICS[state.topic]);
-  $("transcriptView").innerHTML = state.turns.map((t) => `<p class="small" style="margin:0 0 8px"><b>${t.role === "user" ? "You" : "Alex"}</b> <span class="muted">${fmt(t.t || 0)}</span><br>${esc(t.content)}</p>`).join("") || `<p class="muted small">대화가 없어요.</p>`;
+  $("resNum").textContent = isFinal() ? "기말 그룹 토론" : state.topic + 1; $("resQ").textContent = topicText(curTopic());
+  $("transcriptView").innerHTML = state.turns.map((t) => `<p class="small" style="margin:0 0 8px"><b>${t.role === "user" ? (isFinal() ? "Hyunjun" : "You") : (t.speaker || "Alex")}</b> <span class="muted">${fmt(t.t || 0)}</span><br>${esc(t.content)}</p>`).join("") || `<p class="muted small">대화가 없어요.</p>`;
   const st = localStats();
   const hits = usedCats();
   const statsHTML = `<div class="stats">
@@ -1423,14 +1582,14 @@ async function showResults() {
     <div class="stat"><div class="v">${st.words}</div><div class="k">내 단어 수</div></div>
     <div class="stat"><div class="v">${st.share}%</div><div class="k">내 발화 비중</div></div>
     <div class="stat"><div class="v">${st.questions}</div><div class="k">질문 수</div></div>
-    <div class="stat"><div class="v">${Object.keys(hits).length}/10</div><div class="k">표현 카테고리</div></div>
+    <div class="stat"><div class="v">${Object.keys(hits).length}/${cats().length}</div><div class="k">표현 카테고리</div></div>
     ${st.voice ? `
     <div class="stat"><div class="v">${st.voice.wpm ?? "–"}</div><div class="k">말 속도 (단어/분)</div></div>
     <div class="stat"><div class="v">${st.voice.conf != null ? st.voice.conf + "%" : "–"}</div><div class="k">인식 명료도</div></div>
     <div class="stat"><div class="v">${st.voice.pauses}</div><div class="k">1.5초+ 멈춤</div></div>
     <div class="stat"><div class="v">${st.voice.longest ? st.voice.longest + "s" : "–"}</div><div class="k">가장 긴 멈춤</div></div>` : ""}
   </div>
-  <div class="chips">${CATS.map((c) => `<span class="chip ${hits[c.key] ? "hit" : "miss"}" title="${esc(c.en)}">${c.ko}</span>`).join("")}</div>`;
+  <div class="chips">${cats().map((c) => `<span class="chip ${hits[c.key] ? "hit" : "miss"}" title="${esc(c.en)}">${c.ko}</span>`).join("")}</div>`;
   if (st.turns === 0) {
     $("resBody").innerHTML = statsHTML + `<p class="notice">발언이 없어 채점할 수 없어요. 다시 시도해보세요.</p>`;
     return;
@@ -1460,7 +1619,7 @@ Important context:
 
 ${isKo() ? `LANGUAGE NOTE: This was a KOREAN warm-up run of the exam (the real exam is in English). The student spoke KOREAN on purpose to practise the discussion structure and the ten functional moves. Grade with the same four criteria: for "Use of Expressions" judge the Korean equivalents of the ten functional phrases (starting, inviting, opinions, agreeing/disagreeing, clarifying, interrupting, staying on track, asking for details, supporting, disputing); for "Comprehensibility" judge fluency, pacing and hesitation only (pronunciation is not assessed in this mode; leave pronunciation_ko empty and say so in delivery_ko). In "phrases_used"/"phrases_missing" quote the Korean and, in "try", give the ENGLISH phrase they should use in the real exam. In "rewrites", "original" is the student's Korean sentence and "better" is a natural, exam-ready ENGLISH version of it (this is the bridge to the English exam), with "why_ko" noting the functional phrase it shows. In next_tips_ko, include what to say in English next time.
 
-` : ""}Discussion topic: "${isKo() ? TOPICS[state.topic].qk + " (" + TOPICS[state.topic].q + ")" : TOPICS[state.topic].q}"
+` : ""}Discussion topic: "${isKo() ? curTopic().qk + " (" + curTopic().q + ")" : curTopic().q}"
 
 Transcript:
 ${transcriptText().slice(0, 20000)}
@@ -1491,21 +1650,92 @@ function parseJSON(text) {
   if (a >= 0 && b > a) { try { return JSON.parse(text.slice(a, b + 1)); } catch {} }
   return null;
 }
+function gradePromptFinal(st) {
+  const log = phraseLog();
+  const used = FINAL_CATS.map((c) => `${c.en}: ${log[c.key] ? `${log[c.key].n}x ("${log[c.key].quotes.join('", "')}")` : "NOT USED"}`).join("\n");
+  const habits = state.turns.filter((t) => t.role === "user").flatMap((t, i) => habitsIn(t.content).map((h) => `turn ${i + 1}: ${h.ko}`));
+  const lens = state.turns.filter((t) => t.role === "user").map((t, i) => `turn ${i + 1}: ${t.m?.dur ? t.m.dur + "s" : "typed"}, ${sentCount(t.content)} sentences`).join("; ");
+  return `You are grading Hyunjun (B1 speaker) in a practice run of a College English FINAL group discussion (4 students, 15-25 min; teammates Dongho, Haeju, Jun were AI; the professor occasionally asked a question). Grade ONLY Hyunjun. Be realistic and specific; quote his words.
+
+RUBRIC (three parts):
+1. Structure 34%: responding phrases (well used, high variety); begins with the point and ends with the point; concrete support (evidence, example, or elaboration).
+2. Content 33%: quantity (engaged, no dead air); quality (clear reasons, informed); critical thinking (distinctions, qualifiers).
+3. Dialogue 33%: listening and responding (back-and-forth, asks others for ideas); clarifications and connections; naturalness and fluency.
+Penalties: talks too much, repeats, only delivers a planned speech, sounds memorized, cannot answer the professor's question.
+
+Target phrases (professor's wording) and Hyunjun's detected use:
+${used}
+Habits detected: ${habits.length ? habits.join("; ") : "none"}
+Turn lengths: ${lens}
+Stats: turns ${st.turns}, words ${st.words}, avg words/turn ${st.avg}, questions ${st.questions}, share of all words ${st.share}%, time ${fmt(st.time)}.
+His one-page notes: """${(state.notes || "(none)").slice(0, 1500)}"""
+
+Transcript:
+${transcriptText().slice(0, 24000)}
+
+Write all feedback in Korean (English quotes stay English). Reply with ONLY one JSON object, no fences:
+{
+  "scores": {"structure": 0-34, "content": 0-33, "dialogue": 0-33},
+  "summary_ko": "2-3 sentences: overall and the single biggest fix",
+  "parts": {
+    "structure": {"good_ko": "...", "improve_ko": "..."},
+    "content": {"good_ko": "...", "improve_ko": "..."},
+    "dialogue": {"good_ko": "...", "improve_ko": "..."}
+  },
+  "penalties_ko": ["any penalty that applied, with the moment it happened; empty if none"],
+  "professor_ko": "how he handled the professor's question(s), or '교수님 질문 없음'",
+  "rewrites": [{"original": "his sentence verbatim", "better": "exam-ready version using a target phrase", "why_ko": "short reason"}],
+  "next_tips_ko": ["3 short, specific tips for the next run"]
+}
+Give 3-4 rewrites.`;
+}
+function renderFinalFeedback(statsHTML, r, st) {
+  const sc = { structure: Math.max(0, Math.min(34, Math.round(+r?.scores?.structure || 0))), content: Math.max(0, Math.min(33, Math.round(+r?.scores?.content || 0))), dialogue: Math.max(0, Math.min(33, Math.round(+r?.scores?.dialogue || 0))) };
+  const total = sc.structure + sc.content + sc.dialogue;
+  const parts = [["structure", "Structure", 34, "응답 표현·핵심으로 시작/끝·구체적 근거"], ["content", "Content", 33, "분량·근거의 질·비판적 사고"], ["dialogue", "Dialogue", 33, "듣고 반응·질문·명확화·자연스러움"]];
+  const log = phraseLog();
+  const phraseRows = FINAL_CATS.map((c) => `<tr><td>${esc(c.ko)}<br><span class="muted small">${esc(c.en)}</span></td><td>${log[c.key] ? `<span class="pill b4">✓ ${log[c.key].n}회</span> <span class="muted small">“${esc(log[c.key].quotes[0])}”</span>` : `<span class="pill b1">✗ 안 씀</span> <span class="muted small">${esc(c.ex[0])}</span>`}</td></tr>`).join("");
+  const partHTML = parts.map(([k, name, max, sub]) => { const f = r?.parts?.[k] || {}; const pct = sc[k] / max; const bi = pct >= 0.9 ? 0 : pct >= 0.7 ? 1 : pct >= 0.5 ? 2 : 3; return `<div class="crit-item">
+      <div class="crit-head"><h3>${name} <span class="muted small" style="font-family:var(--f-body);font-weight:400">${sub}</span></h3><span class="score">${sc[k]}<small>/${max}</small></span></div>
+      <div class="meter"><i style="width:${pct * 100}%"></i></div>
+      <p class="rubric-desc"><span class="pill ${BANDS[bi][2]}">${BANDS[bi][0].replace(" Expectations", "")}</span></p>
+      ${f.good_ko ? `<p class="fb"><b>잘한 점</b> ${esc(f.good_ko)}</p>` : ""}${f.improve_ko ? `<p class="fb"><b>개선할 점</b> ${esc(f.improve_ko)}</p>` : ""}</div>`; }).join("");
+  const pen = (r.penalties_ko || []).filter(Boolean).map((p) => `<li>${esc(p)}</li>`).join("");
+  const rewrites = (r.rewrites || []).map((w) => `<div class="rewrite"><span class="o">${esc(w.original)}</span><span class="b">${esc(w.better)}</span><span class="muted small">${esc(w.why_ko)}</span></div>`).join("");
+  const tips = (r.next_tips_ko || []).map((t) => `<li>${esc(t)}</li>`).join("");
+  const bi = total >= 90 ? 0 : total >= 70 ? 1 : total >= 50 ? 2 : 3;
+  $("resBody").innerHTML = `
+    <div class="total"><div class="big">${total}<small>/100</small></div><div class="row" style="gap:8px;flex-direction:column;align-items:flex-start"><span class="pill ${BANDS[bi][2]}">${BANDS[bi][0]}</span><p>${esc(r.summary_ko || "")}</p></div></div>
+    <div><div class="eyebrow" style="margin-bottom:8px">Final discussion rubric · 채점표</div><table class="scoretable"><thead><tr><th>Part</th><th>Points</th></tr></thead><tbody>${parts.map(([k, n, max]) => `<tr><td>${n} (${max}%)</td><td class="pts">${sc[k]} / ${max}</td></tr>`).join("")}<tr class="sum"><td>Total</td><td class="pts">${total} / 100</td></tr></tbody></table></div>
+    ${statsHTML}
+    <div><h3>목표 표현 사용표</h3><table class="scoretable"><thead><tr><th>표현</th><th>사용</th></tr></thead><tbody>${phraseRows}</tbody></table></div>
+    <div class="crit">${partHTML}</div>
+    ${pen ? `<div><h3>감점 요인</h3><ul class="tips small">${pen}</ul></div>` : ""}
+    ${r.professor_ko ? `<div><h3>교수님 질문 대응</h3><p class="fb">${esc(r.professor_ko)}</p></div>` : ""}
+    ${rewrites ? `<div style="display:flex;flex-direction:column;gap:8px"><h3>문장 다듬기</h3>${rewrites}</div>` : ""}
+    ${tips ? `<div><h3>다음 연습 팁</h3><ul class="tips">${tips}</ul></div>` : ""}`;
+  const hist = store.get("sl_history", []);
+  const d = new Date();
+  hist.unshift({ topic: 100, exam: "final", total, max: 100, ts: d.getTime(), date: `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`,
+    scores: sc, summary: r.summary_ko || "", tips: (r.next_tips_ko || []).slice(0, 3), used: Object.keys(log).map((k) => "f_" + k), words: st.words, time: st.time, wpm: st.voice?.wpm || null });
+  store.set("sl_history", hist.slice(0, 50));
+  store.set("sl_pending", null);
+}
 async function grade(statsHTML, st, hits) {
   grading = true;
   try {
-    let text = await callClaude({ model: state.grader === "precise" ? "claude-opus-5-5" : "claude-sonnet-5-5", messages: [{ role: "user", content: gradePrompt(st) }], maxTokens: 8000, effort: "high" });
+    let text = await callClaude({ model: state.grader === "precise" ? "claude-opus-5-5" : "claude-sonnet-5-5", messages: [{ role: "user", content: isFinal() ? gradePromptFinal(st) : gradePrompt(st) }], maxTokens: 8000, effort: "high" });
     let r = parseJSON(text);
     if ((!r || !r.scores) && text) {
       // the grader wrote around the JSON or cut it short: have a small model repair it into the exact shape
       $("resBody").querySelector(".muted")?.insertAdjacentText("beforeend", " 결과 정리 중…");
       const fixed = await callClaude({ model: "claude-haiku-5-5", maxTokens: 8000, effort: "low",
-        system: "You receive a tutor's grading output that should have been one JSON object. Return ONLY a valid JSON object with keys scores{expressions,content,interaction,comprehensibility (integers 3-10)}, summary_ko, criteria{...{good_ko,improve_ko}}, pronunciation_ko[], delivery_ko, phrases_used[], phrases_missing[], rewrites[], next_tips_ko[]. Keep all the tutor's content; if the input was truncated, close the structure sensibly. No markdown fences.",
+        system: "You receive a tutor's grading output that should have been one JSON object (it starts with a 'scores' object). Return ONLY that JSON object, valid, with the same keys the tutor used. Keep all the tutor's content; if the input was truncated, close the structure sensibly. No markdown fences.",
         messages: [{ role: "user", content: text.slice(0, 30000) }] });
       r = parseJSON(fixed);
     }
     if (!r || !r.scores) throw new Error("채점 결과 형식이 올바르지 않아요. '채점 다시 요청'을 눌러주세요.");
-    renderFeedback(statsHTML, r, st);
+    if (isFinal()) renderFinalFeedback(statsHTML, r, st); else renderFeedback(statsHTML, r, st);
     grading = false;
   } catch (e) {
     renderLocalOnly(statsHTML, st, hits, apiErrorKo(e) || "채점에 실패했어요.");
@@ -1515,7 +1745,7 @@ async function grade(statsHTML, st, hits) {
   }
 }
 function renderLocalOnly(statsHTML, st, hits, msg) {
-  const used = Object.entries(hits).map(([k, v]) => `<li><b>${esc(CATS.find((c) => c.key === k).en)}</b>: “${esc(v[0])}”</li>`).join("");
+  const used = Object.entries(hits).map(([k, v]) => `<li><b>${esc(cats().find((c) => c.key === k).en)}</b>: “${esc(v[0])}”</li>`).join("");
   $("resBody").innerHTML = statsHTML + `<p class="notice">${esc(msg)}</p>${used ? `<h3>사용한 표현</h3><ul class="tips small">${used}</ul>` : ""}`;
 }
 function clampScore(v) { v = Math.round(Number(v)); return isFinite(v) ? Math.min(10, Math.max(3, v)) : 3; }
