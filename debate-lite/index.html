@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>토론 도우미</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='68' font-size='54' text-anchor='middle'%3E%F0%9F%92%A1%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#f4f7f6;--card:#fff;--ink:#14201e;--mut:#5d6f6b;--line:#dbe5e2;--acc:#0f766e;--acc2:#14b8a6;--warn:#b45309;--err:#b91c1c;--soft:#e6f4f1}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1514;--card:#17211f;--ink:#e8f1ef;--mut:#9db0ab;--line:#2a3a37;--acc:#2dd4bf;--acc2:#14b8a6;--warn:#fbbf24;--err:#f87171;--soft:#12302c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:16px 16px 40px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:22px;margin:6px 0 0}
+.mut{color:var(--mut)}.small{font-size:13px}.err{color:var(--err)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:72px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 16px;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+@media (prefers-color-scheme:dark){.btn.pri{color:#06201c}}
+.btn:disabled{opacity:.55}
+.big{width:100%;border:0;border-radius:20px;padding:22px 16px;font:inherit;font-size:20px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2));cursor:pointer;box-shadow:0 8px 20px rgba(15,118,110,.25)}
+@media (prefers-color-scheme:dark){.big{color:#06201c}}
+.big:disabled{opacity:.6}
+.status{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--err);animation:pulse 1.2s infinite}
+.dot.off{background:var(--mut);animation:none}
+@keyframes pulse{50%{opacity:.3}}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer}
+.chip.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
+.sug{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;padding:12px;margin-top:10px;background:var(--card)}
+.sug .tag{font-size:12px;font-weight:700;color:var(--acc);letter-spacing:.02em}
+.sug .say{font-size:17px;font-weight:600;margin:4px 0}
+.sit{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px}
+.round{margin-top:14px}.round.old{opacity:.6}
+.tr{white-space:pre-wrap;font-size:14px;max-height:260px;overflow:auto;overflow-wrap:anywhere}
+.tr .tm{color:var(--mut);font-size:12px;margin-right:6px}
+details>summary{cursor:pointer;font-weight:600}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div>
+    <h1>💡 토론 도우미</h1>
+    <p class="mut small" style="margin:4px 0 0">토론을 계속 녹음하다가, 버튼을 누르면 지금까지의 말을 받아적고 내가 할 말을 추천해요.</p>
+  </div>
+
+  <section id="s-setup" class="card">
+    <label for="topic">토론 주제</label>
+    <input id="topic" placeholder="예: 자유의지는 존재하는가?">
+    <label for="stance">내 입장 (선택)</label>
+    <input id="stance" placeholder="예: 양립가능론 쪽. 결정론이어도 책임은 성립한다">
+    <label for="notes">읽은 글·핵심 개념·준비한 논점 (선택)</label>
+    <textarea id="notes" placeholder="예: 프랭크퍼트 사례, 2차 욕구, 칸트의 자율 …"></textarea>
+    <div class="grid">
+      <div><label for="lang">토론 언어</label><select id="lang"><option value="ko">한국어</option><option value="en">English</option></select></div>
+      <div><label for="model">추천 모델</label><select id="model"><option value="claude-sonnet-5-5">빠름 (Sonnet)</option><option value="claude-haiku-5-5">가장 빠름 (Haiku)</option><option value="claude-opus-5-5">깊게 (Opus)</option></select></div>
+    </div>
+    <details id="keyBox" style="margin-top:12px">
+      <summary>API 키</summary>
+      <p class="mut small">Speaking Lab에 넣어둔 키를 그대로 써요. 키는 이 폰에만 저장됩니다.</p>
+      <label for="kA">Anthropic 키 (sk-ant-…) · 추천용</label><input id="kA" type="password" autocomplete="off">
+      <label for="kO">OpenAI 키 (sk-…) · 받아쓰기용</label><input id="kO" type="password" autocomplete="off">
+    </details>
+    <p id="setupErr" class="err small"></p>
+    <div class="row" style="margin-top:8px"><button class="btn pri" id="startBtn" type="button">🎙️ 녹음 시작</button><button class="btn" id="resumeBtn" type="button" hidden>지난 토론 이어서</button></div>
+    <p class="mut small" style="margin-bottom:0">참여자들에게 녹음한다고 먼저 알려주세요. 화면이 꺼지거나 다른 앱으로 가면 녹음이 멈출 수 있어서, 이 화면을 켜 둔 채로 쓰세요.</p>
+  </section>
+
+  <section id="s-live" hidden>
+    <div class="card">
+      <div class="row">
+        <div class="status"><span class="dot" id="dot"></span><b id="clock">0:00</b><span class="mut small" id="stat">녹음 중</span></div>
+        <span style="flex:1"></span>
+        <button class="btn" id="pauseBtn" type="button">일시정지</button>
+        <button class="btn" id="endBtn" type="button">끝내기</button>
+      </div>
+      <p class="mut small" id="topicView" style="margin:8px 0 0"></p>
+    </div>
+    <div style="height:14px"></div>
+    <div class="chips" id="focus">
+      <button class="chip on" data-f="auto" type="button">알아서</button>
+      <button class="chip" data-f="rebut" type="button">반박</button>
+      <button class="chip" data-f="question" type="button">질문</button>
+      <button class="chip" data-f="support" type="button">내 입장 강화</button>
+      <button class="chip" data-f="distinction" type="button">개념 구분</button>
+      <button class="chip" data-f="summary" type="button">정리</button>
+    </div>
+    <div style="height:10px"></div>
+    <button class="big" id="sugBtn" type="button">💡 지금 할 말 추천</button>
+    <p id="liveErr" class="err small" style="margin:8px 0 0"></p>
+    <div id="rounds"></div>
+    <div style="height:14px"></div>
+    <div class="card">
+      <details id="trBox">
+        <summary>받아쓴 내용 <span class="mut small" id="trCount"></span></summary>
+        <div class="tr" id="tr" style="margin-top:8px"></div>
+      </details>
+      <div class="row" style="margin-top:10px"><button class="btn" id="dlBtn" type="button">기록 저장 (.txt)</button><button class="btn" id="copyBtn" type="button">받아쓴 내용 복사</button></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const SEG_MS = 45000; // audio is cut into short files and transcribed in the background, so a button press only waits for the last few seconds
+const FOCUS = { auto: "", rebut: "He wants to REBUT what was just said.", question: "He wants a sharp QUESTION to ask.", support: "He wants to STRENGTHEN his own position.", distinction: "He wants a CONCEPTUAL DISTINCTION that clarifies the dispute.", summary: "He wants to SUMMARISE where the discussion stands and move it forward." };
+
+let S = null; // session: {topic, stance, notes, lang, model, segs:[{at,text}], rounds:[], startedAt, base}
+let stream = null, rec = null, rollTimer = null, running = false, inflight = [], tick = null, focus = "auto", wake = null, busy = false;
+
+// ----- setup -----
+for (const k of ["topic", "stance", "notes", "lang", "model"]) { const v = store.get("dc_" + k, null); if (v != null) $(k).value = v; $(k).addEventListener("change", () => store.set("dc_" + k, $(k).value)); }
+$("kA").value = store.get("sl_key", ""); $("kO").value = store.get("sl_oa", "");
+if (!$("kA").value || !$("kO").value) $("keyBox").open = true;
+const last = store.get("dc_session", null);
+if (last && last.segs && last.segs.length) $("resumeBtn").hidden = false;
+$("startBtn").addEventListener("click", () => begin(null));
+$("resumeBtn").addEventListener("click", () => begin(last));
+async function begin(prev) {
+  const a = $("kA").value.trim(), o = $("kO").value.trim();
+  if (!a || !o) { $("keyBox").open = true; $("setupErr").textContent = "Anthropic 키와 OpenAI 키가 둘 다 필요해요."; return; }
+  store.set("sl_key", a); store.set("sl_oa", o);
+  for (const k of ["topic", "stance", "notes", "lang", "model"]) store.set("dc_" + k, $(k).value);
+  if (!navigator.mediaDevices || !window.MediaRecorder) { $("setupErr").textContent = "이 브라우저는 녹음을 지원하지 않아요. Chrome이나 Safari 최신 버전으로 열어주세요."; return; }
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }); }
+  catch { $("setupErr").textContent = "마이크 사용이 막혀 있어요. 브라우저 설정에서 마이크를 허용해 주세요."; return; }
+  S = prev ? { ...prev, base: prev.elapsed || 0 } : { segs: [], rounds: [], base: 0 };
+  Object.assign(S, { topic: $("topic").value.trim(), stance: $("stance").value.trim(), notes: $("notes").value.trim(), lang: $("lang").value, model: $("model").value, startedAt: Date.now(), elapsed: S.base });
+  $("s-setup").hidden = true; $("s-live").hidden = false;
+  $("topicView").textContent = S.topic ? "주제: " + S.topic : "";
+  renderTr(); renderRounds();
+  setRunning(true);
+  tick = setInterval(() => { if (running) { S.elapsed = S.base + (Date.now() - S.startedAt) / 1000; $("clock").textContent = fmt(S.elapsed); } }, 500);
+}
+function elapsed() { return S.base + (running ? (Date.now() - S.startedAt) / 1000 : 0); }
+
+// ----- recording in rolling segments -----
+function recMime() { return ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((m) => MediaRecorder.isTypeSupported(m)) || ""; }
+function startSeg() {
+  const parts = [], at = elapsed(), mime = recMime();
+  const r = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+  r.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+  r.done = new Promise((res) => { r.onstop = () => res(transcribeSeg(new Blob(parts, { type: r.mimeType || mime }), at)); });
+  r.start(); rec = r;
+  rollTimer = setTimeout(roll, SEG_MS);
+}
+// close the current audio file (it goes off to be transcribed) and keep recording into a new one
+function roll() {
+  clearTimeout(rollTimer);
+  const r = rec; if (!r) return Promise.resolve();
+  rec = null;
+  const p = r.done; inflight.push(p); p.finally(() => { inflight = inflight.filter((x) => x !== p); });
+  try { r.stop(); } catch {}
+  if (running) startSeg();
+  return p;
+}
+async function setRunning(on) {
+  if (on === running) return;
+  running = on;
+  if (on) { S.startedAt = Date.now(); startSeg(); try { wake = await navigator.wakeLock?.request("screen"); } catch {} }
+  else { S.base = S.elapsed; roll(); try { wake?.release(); } catch {} wake = null; }
+  $("dot").classList.toggle("off", !on); $("stat").textContent = on ? "녹음 중" : "일시정지"; $("pauseBtn").textContent = on ? "일시정지" : "다시 녹음";
+}
+document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible" && running) { try { wake = await navigator.wakeLock?.request("screen"); } catch {} } });
+$("pauseBtn").addEventListener("click", () => setRunning(!running));
+
+async function transcribeSeg(blob, at) {
+  if (blob.size < 3000) return;
+  const seg = { at: Math.round(at), text: "" };
+  S.segs.push(seg); S.segs.sort((a, b) => a.at - b.at);
+  try {
+    const ext = /mp4/.test(blob.type) ? "mp4" : /ogg/.test(blob.type) ? "ogg" : "webm";
+    const fd = new FormData();
+    fd.append("file", blob, "seg." + ext);
+    fd.append("model", "gpt-4o-mini-transcribe");
+    fd.append("language", S.lang);
+    const prev = S.segs.filter((x) => x.text).map((x) => x.text).join(" ").slice(-200);
+    fd.append("prompt", (S.lang === "ko" ? "여러 사람이 참여하는 철학 토론. 주제: " : "A philosophy discussion among several people. Topic: ") + (S.topic || "") + (S.notes ? " / " + S.notes.slice(0, 200) : "") + (prev ? " / " + prev : ""));
+    const res = await fetch("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { Authorization: "Bearer " + store.get("sl_oa", "") }, body: fd });
+    if (!res.ok) { let m = `HTTP ${res.status}`; try { m = (await res.json())?.error?.message || m; } catch {} throw Object.assign(new Error(m), { status: res.status }); }
+    seg.text = ((await res.json()).text || "").trim();
+  } catch (e) {
+    $("liveErr").textContent = e.status === 401 ? "OpenAI 키가 올바르지 않아요. 처음 화면의 'API 키'에서 다시 넣어주세요." : "받아쓰기 실패: " + (e.message === "Failed to fetch" ? "네트워크 연결을 확인하세요." : e.message);
+  }
+  if (!seg.text) S.segs = S.segs.filter((x) => x !== seg);
+  save(); renderTr();
+}
+function transcriptText(withTime) { return S.segs.filter((x) => x.text).map((x) => (withTime ? `[${fmt(x.at)}] ` : "") + x.text).join("\n"); }
+function renderTr() {
+  const segs = S.segs.filter((x) => x.text);
+  $("tr").innerHTML = segs.map((x) => `<div><span class="tm">${fmt(x.at)}</span>${esc(x.text)}</div>`).join("") || `<span class="mut">아직 받아쓴 내용이 없어요. 45초마다, 그리고 추천 버튼을 누를 때 채워져요.</span>`;
+  $("trCount").textContent = segs.length ? `· ${segs.reduce((n, x) => n + x.text.length, 0)}자` : "";
+  $("tr").scrollTop = $("tr").scrollHeight;
+}
+function save() { if (S) store.set("dc_session", { topic: S.topic, stance: S.stance, segs: S.segs, rounds: S.rounds, elapsed: S.elapsed }); }
+
+// ----- suggestions -----
+for (const c of document.querySelectorAll("#focus .chip")) c.addEventListener("click", () => { focus = c.dataset.f; for (const x of document.querySelectorAll("#focus .chip")) x.classList.toggle("on", x === c); });
+function system() {
+  const L = S.lang === "ko" ? "Korean" : "English";
+  return `You are a silent debate coach sitting next to a university student during a live philosophy discussion. A phone on the table records everyone; you get an automatic transcript (no speaker labels, with recognition errors; the student's own words are mixed in). Infer who is saying what from content, and be honest when the transcript is too thin or garbled to tell.
+
+Topic: ${S.topic || "(not given)"}
+The student's position: ${S.stance || "(not given; infer from the transcript, or offer options that fit either side)"}
+The student's prepared notes and readings: ${S.notes || "(none)"}
+
+Each time you are asked, suggest what the student could say NEXT, based mostly on the most recent part of the discussion. Rules:
+- Exactly 3 suggestions, each a different kind of move (e.g. rebuttal, clarifying question, distinction, counterexample, support for own view, concession-then-turn, summary and redirect).
+- "say": the actual words to say out loud, in ${L}, 1-2 natural spoken sentences, quotable at a glance. Refer to the specific claim just made, not to generic points. Name a philosopher, argument or example only when it truly fits, and get it right.
+- "why": one short line in Korean on what this move achieves or which claim it answers.
+- Do not repeat suggestions you gave earlier in this session unless they have become newly relevant.
+- "situation": one or two short Korean sentences on where the discussion stands right now (the last claim made and the live disagreement).
+- Never invent things that were said. If almost nothing has been said yet, give opening moves for the topic and say so in "situation".
+
+Reply with ONLY a JSON object, no markdown fences:
+{"situation": "...", "suggestions": [{"type": "반박|질문|개념 구분|반례|입장 강화|양보 후 전환|정리", "say": "...", "why": "..."}]}`;
+}
+function parseJSON(t) { try { return JSON.parse(t); } catch {} const a = t.indexOf("{"), b = t.lastIndexOf("}"); if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch {} } return null; }
+async function callClaude(userText) {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-api-key": store.get("sl_key", ""), "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true", "anthropic-beta": "server-side-fallback-2026-07-01", ...(store.get("sl_ws", "") ? { "anthropic-workspace-id": store.get("sl_ws", "") } : {}) },
+    body: JSON.stringify({ model: S.model, max_tokens: 1200, system: system(), messages: [{ role: "user", content: userText }], fallbacks: "default", output_config: { effort: "low" } }),
+  });
+  if (!res.ok) { let m = `HTTP ${res.status}`; try { m = (await res.json())?.error?.message || m; } catch {} throw Object.assign(new Error(m), { status: res.status }); }
+  const j = await res.json();
+  if (j.stop_reason === "refusal") throw new Error("이 내용으로는 추천을 만들 수 없었어요.");
+  return (j.content || []).filter((b) => b.type === "text").map((b) => b.text).join("").trim();
+}
+$("sugBtn").addEventListener("click", async () => {
+  if (busy) return;
+  busy = true; $("liveErr").textContent = "";
+  const b = $("sugBtn"); b.disabled = true; b.textContent = "✍️ 방금 말 받아적는 중…";
+  try {
+    if (running) roll();
+    await Promise.all(inflight.slice());
+    b.textContent = "🤔 할 말 생각하는 중…";
+    const all = transcriptText(true);
+    const recent = all.slice(-7000), earlier = all.length > 7000 ? all.slice(-16000, -7000) : "";
+    const given = S.rounds.slice(-3).flatMap((r) => r.suggestions.map((s) => "- " + s.say)).join("\n");
+    const text = await callClaude(`${earlier ? `EARLIER PART OF THE DISCUSSION (for context):\n${earlier}\n\n` : ""}MOST RECENT PART (the end is what was just said):\n${recent || "(nothing transcribed yet)"}\n\n${given ? `SUGGESTIONS ALREADY GIVEN:\n${given}\n\n` : ""}${FOCUS[focus] ? "REQUEST: " + FOCUS[focus] + " Make all three suggestions serve that, in three different ways.\n\n" : ""}What should the student say next?`);
+    const r = parseJSON(text);
+    if (!r || !Array.isArray(r.suggestions) || !r.suggestions.length) throw new Error("추천 형식이 깨졌어요. 다시 눌러주세요.");
+    S.rounds.push({ at: Math.round(elapsed()), situation: r.situation || "", suggestions: r.suggestions.slice(0, 4).map((s) => ({ type: s.type || "", say: s.say || "", why: s.why || "" })) });
+    save(); renderRounds(); window.scrollTo({ top: $("rounds").offsetTop - 12, behavior: "smooth" });
+  } catch (e) {
+    $("liveErr").textContent = e.status === 401 ? "Anthropic 키가 올바르지 않아요. 처음 화면의 'API 키'에서 다시 넣어주세요." : e.status === 429 ? "요청이 너무 잦거나 한도에 걸렸어요. 잠시 후 다시 눌러주세요." : e.message === "Failed to fetch" ? "네트워크 연결을 확인하세요." : "추천 실패: " + e.message;
+  }
+  busy = false; b.disabled = false; b.textContent = "💡 지금 할 말 추천";
+});
+function renderRounds() {
+  $("rounds").innerHTML = S.rounds.slice().reverse().map((r, i) => `<div class="round ${i ? "old" : ""}">
+    <div class="mut small">${fmt(r.at)} 시점${i ? "" : " · 최신"}</div>
+    ${r.situation ? `<div class="sit">${esc(r.situation)}</div>` : ""}
+    ${r.suggestions.map((s) => `<div class="sug"><div class="tag">${esc(s.type)}</div><div class="say">${esc(s.say)}</div><div class="mut small">${esc(s.why)}</div></div>`).join("")}
+  </div>`).join("");
+}
+
+// ----- export / end -----
+function exportText() {
+  return `토론 도우미 기록\n주제: ${S.topic}\n내 입장: ${S.stance}\n길이: ${fmt(S.elapsed || 0)}\n\n== 받아쓴 내용 ==\n${transcriptText(true)}\n\n== 추천 받은 말 ==\n${S.rounds.map((r) => `[${fmt(r.at)}] ${r.situation}\n${r.suggestions.map((s) => `  (${s.type}) ${s.say}\n     - ${s.why}`).join("\n")}`).join("\n\n")}\n`;
+}
+$("dlBtn").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([exportText()], { type: "text/plain;charset=utf-8" }));
+  a.download = `토론기록-${new Date().toISOString().slice(0, 10)}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
+$("copyBtn").addEventListener("click", async () => { try { await navigator.clipboard.writeText(transcriptText(true)); $("copyBtn").textContent = "복사됨 ✓"; setTimeout(() => ($("copyBtn").textContent = "받아쓴 내용 복사"), 1500); } catch {} });
+$("endBtn").addEventListener("click", async () => {
+  if (running) await setRunning(false);
+  $("stat").textContent = "마무리 중…";
+  await Promise.all(inflight.slice());
+  try { stream?.getTracks().forEach((t) => t.stop()); } catch {}
+  clearInterval(tick); save();
+  $("stat").textContent = "끝남 · 기록은 이 폰에 저장됐어요"; $("pauseBtn").hidden = true; $("endBtn").hidden = true; $("sugBtn").hidden = true; $("focus").hidden = true; $("trBox").open = true;
+});
+</script>
+</body>
+</html>
